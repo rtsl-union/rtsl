@@ -156,7 +156,7 @@ try {
     if (Array.isArray(list) && list.length >= 5) {
       const players = list.map(x => [String(x[0]).trim(), parseInt(x[1], 10)]).filter(x => x[0] && Number.isFinite(x[1]));
       if (!reg || JSON.stringify(reg.players) !== JSON.stringify(players))
-        reg = { updated: new Date().toISOString(), url: (reg && reg.url) || "https://twilight-struggle.com/tournaments/368", players };
+        reg = { updated: new Date().toISOString(), url: (reg && reg.url) || "https://www.twilight-struggle.com/tournament?id=368", players };
     } else console.error("reg.json skipped: list looks empty");
   }
 } catch (e) { console.error("reg.json skipped: " + e.message); }
