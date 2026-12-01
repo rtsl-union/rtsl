@@ -45,7 +45,7 @@ jobs:
         run: |
           npm install --no-save --no-audit --no-fund playwright@1
           npx playwright install --with-deps chromium
-          node tools/fetch-reg.mjs work/reg.json https://twilight-struggle.com/tournaments/368 || rm -f work/reg.json
+          node tools/fetch-reg.mjs work/reg.json "https://www.twilight-struggle.com/tournament?id=368" || rm -f work/reg.json
 
       - name: Get the previously published data
         run: |
