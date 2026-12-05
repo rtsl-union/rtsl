@@ -124,6 +124,22 @@ function parseMatches(csv) {
   if (out.length < 10) throw new Error("Only " + out.length + " games parsed");
   return out;
 }
+function parseContacts(csv) {
+  const rows = parseCSV(csv);
+  const hi = rows.findIndex(r => r.some(c => c.trim() === "Players Name"));
+  if (hi < 0) throw new Error("Players Name header not found");
+  const p = rows[hi].findIndex(c => c.trim() === "Players Name");
+  const clean = v => { v = (v || "").trim(); return /please send us|^[-?？\s]*$/i.test(v) ? "" : v; };
+  const out = [];
+  for (const r of rows.slice(hi + 1)) {
+    const name = (r[p] || "").trim();
+    if (!name) { if (out.length) break; continue; }
+    if (/^(withdrawn|disq)/i.test(name)) break;
+    out.push([name, clean(r[p + 1]), clean(r[p + 2])]);
+  }
+  if (out.length < 5) throw new Error("Only " + out.length + " contact rows");
+  return out;
+}
 // ==== SHARED-PARSERS-END ====
 
 const [siteDir, outDir, stPath, resPath, levPath, prevPath, matchDir, regPath] = process.argv.slice(2);
@@ -141,10 +157,12 @@ if (!res && prev && Array.isArray(prev.res)) res = prev.res;
 if (!lev && prev && Array.isArray(prev.lev)) lev = prev.lev;
 const TABS = ["1-Stalin", "2-Truman", "2-Eisenhower", "3-Brezhnev", "3-JFK", "3-Khrushchev", "4-Carter", "4-Reagan", "4-Gorbachev", "4-Nixon", "4-Andropov"];
 const matches = { ...((prev && prev.matches) || {}) };
+const contacts = { ...((prev && prev.contacts) || {}) };
 if (matchDir && matchDir !== "-") for (const tab of TABS) {
   const t = readIf(path.join(matchDir, tab + ".csv"));
   if (!t) continue;
   try { matches[tab.split("-")[1]] = parseMatches(t); } catch (e) { console.error(tab + " skipped: " + e.message); }
+  try { contacts[tab.split("-")[1]] = parseContacts(t); } catch (e) { console.error(tab + " contacts skipped: " + e.message); }
 }
 
 // Registered players for the next edition (reg.json from tools/fetch-reg.mjs): [[name, profileId], ...]
@@ -160,8 +178,8 @@ try {
     } else console.error("reg.json skipped: list looks empty");
   }
 } catch (e) { console.error("reg.json skipped: " + e.message); }
-const data = { divs, res, lev, matches, reg };
-const same = !!prev && JSON.stringify({ divs: prev.divs, res: prev.res ?? null, lev: prev.lev ?? null, matches: prev.matches ?? {}, reg: prev.reg ?? null }) === JSON.stringify(data);
+const data = { divs, res, lev, matches, reg, contacts };
+const same = !!prev && JSON.stringify({ divs: prev.divs, res: prev.res ?? null, lev: prev.lev ?? null, matches: prev.matches ?? {}, reg: prev.reg ?? null, contacts: prev.contacts ?? {} }) === JSON.stringify(data);
 const updated = same && prev.updated ? prev.updated : new Date().toISOString();
 
 fs.rmSync(outDir, { recursive: true, force: true });
@@ -170,7 +188,7 @@ fs.writeFileSync(path.join(outDir, "data.json"), JSON.stringify({ updated, ...da
 
 const fmt = d => `{tier:${d.tier},name:${JSON.stringify(d.name)},side:"${d.side}",\n h:${JSON.stringify(d.h)},\n m:${JSON.stringify(d.m)},\n s:${JSON.stringify(d.s)}}`;
 const rows = a => a ? "[\n" + a.map(r => JSON.stringify(r)).join(",\n") + "\n]" : "null";
-const block = `/*DATA-START*/\nlet UPDATED="${updated}";\nlet DIVS=[\n${divs.map(fmt).join(",\n")}\n];\nlet RES=${rows(res)};\nlet LEV=${rows(lev)};\nlet MATCHES=${Object.keys(matches).length ? "{\n" + Object.entries(matches).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "\n}" : "null"};\n`;
+const block = `/*DATA-START*/\nlet UPDATED="${updated}";\nlet DIVS=[\n${divs.map(fmt).join(",\n")}\n];\nlet RES=${rows(res)};\nlet LEV=${rows(lev)};\nlet MATCHES=${Object.keys(matches).length ? "{\n" + Object.entries(matches).map(([k, v]) => JSON.stringify(k) + ":" + JSON.stringify(v)).join(",\n") + "\n}" : "null"};\nlet CONTACTS=${Object.keys(contacts).length ? JSON.stringify(contacts) : "null"};\n`;
 const idx = path.join(outDir, "index.html");
 const html = fs.readFileSync(idx, "utf8");
 const a = html.indexOf("/*DATA-START*/"), b = html.indexOf("/*DATA-END*/");

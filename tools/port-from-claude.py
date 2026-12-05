@@ -7,6 +7,9 @@ import re, sys, base64, os
 
 src_path, dst_path = sys.argv[1], sys.argv[2]
 src = open(src_path, encoding="utf-8").read()
+# the Claude viewer may wrap the stored page in its own <html><head><style>…</style></head><body>; drop that wrapper
+if src.lstrip().lower().startswith("<!doctype") and "<title>" in src:
+    src = src[src.index("<title>"):]
 old = open(dst_path, encoding="utf-8").read()
 
 # 1. head: keep the China-safe head (doctype, charset, base styles, self-hosted @font-face block)
@@ -19,13 +22,9 @@ if 'rel="icon"' not in head:
 body = src[src.index("<style>"):]
 assert "fonts.googleapis" not in body and "fonts.gstatic" not in body
 
-# 2b. Contact tab stays on the Claude page only (nicknames are not published on Netlify)
-import re as _re
-body, n = _re.subn(r'<button data-k="\$\{key\}" data-v="contact" aria-pressed="\$\{view==="contact"\}">Contact</button>', "", body)
-assert n == 1, "Contact button not found"
-cs = body.index("let CONTACTS=")
-ce = body.index("/*DATA-END*/", cs)
-body = body[:cs] + "let CONTACTS=null;\n" + body[ce:]
+# 2b. Contact tab is published on Netlify too (since Dec 2026); CONTACTS is refreshed from data.json
+# 2c. Netlify refreshes about every 10 minutes (GitHub job), the Claude page every 2 hours
+body = body.replace("standings sheet</a>, refreshed every 2 hours.", "standings sheet</a>, refreshed about every 10 minutes.")
 
 # 3. data that the loader replaces must be reassignable
 body = body.replace("const UPDATED=", "let UPDATED=", 1).replace("const DIVS=[", "let DIVS=[", 1)
@@ -47,7 +46,8 @@ body = body[:stamp_start] + stamp + body[stamp_end:]
 loader = r'''
 // Latest data: an hourly job (GitHub Actions) publishes data.json to the free "data" branch deploy
 // of this Netlify site (data--<site>.netlify.app). The page shows its built-in copy first, then swaps in data.json.
-const DATA_URL=(()=>{const h=location.hostname;return /\.netlify\.app$/i.test(h)&&!/^data--/i.test(h)?`https://data--${h}/data.json`:"data.json";})();
+// data.json lives on the data branch deploy. On a custom domain (rtsl.twilight-struggle.com) it is read from the fixed Netlify address.
+const DATA_URL=(()=>{const h=location.hostname;if(/^data--/i.test(h))return "data.json";if(/\.netlify\.app$/i.test(h))return `https://data--${h}/data.json`;return "https://data--rtsl.netlify.app/data.json";})();
 (function loadLatest(){
   if(!/^https?:$/.test(location.protocol))return;
   const ctl=typeof AbortController==="function"?new AbortController():null;
@@ -60,6 +60,7 @@ const DATA_URL=(()=>{const h=location.hostname;return /\.netlify\.app$/i.test(h)
       DIVS=d.divs;if(Array.isArray(d.res))RES=d.res;if(Array.isArray(d.lev))LEV=d.lev;
       if(d.matches&&typeof d.matches==="object")MATCHES=d.matches;
       if(d.reg&&Array.isArray(d.reg.players)&&typeof REG!=="undefined")REG=d.reg;
+      if(d.contacts&&typeof d.contacts==="object"&&Object.keys(d.contacts).length)CONTACTS=d.contacts;
       if(d.updated)UPDATED=d.updated;
       PERF_ROWS=null;
       drawClock();render();stamp();
