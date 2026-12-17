@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      SHEET: https://docs.google.com/spreadsheets/d/1XG75lg0PrK27zUL-6rlMAFloyrYFaaPzFHyUX7v73pI/gviz/tq?tqx=out:csv&sheet=
+      SHEET: https://docs.google.com/spreadsheets/d/1LJhniobSxYrPnTQDeWD7nFe_yFKtJnk0lTnuOXPiIdU/gviz/tq?tqx=out:csv&sheet=
     steps:
       - uses: actions/checkout@v4
 
