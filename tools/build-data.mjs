@@ -36,7 +36,8 @@ function parseStandings(csv) {
       if (m && num(row[3]) === null) pending = m;
       continue;
     }
-    const m = row.join(" ").match(DIV_RE) || pending;
+    // the first division title can be merged into the rules block above the table (2027-A sheet): it is always Div 1 Stalin
+    const m = row.join(" ").match(DIV_RE) || pending || (divs.length === 0 ? [null, "1", "Stalin"] : null);
     if (!m) throw new Error("Division title not found for header at row " + r);
     pending = null;
     const name = SHORT[m[2]] || m[2];
@@ -174,7 +175,7 @@ try {
     if (Array.isArray(list) && list.length >= 5) {
       const players = list.map(x => [String(x[0]).trim(), parseInt(x[1], 10)]).filter(x => x[0] && Number.isFinite(x[1]));
       if (!reg || JSON.stringify(reg.players) !== JSON.stringify(players))
-        reg = { updated: new Date().toISOString(), url: (reg && reg.url) || "https://www.twilight-struggle.com/tournament?id=368", players };
+        reg = { updated: new Date().toISOString(), url: "https://www.twilight-struggle.com/tournament?id=368", players };
     } else console.error("reg.json skipped: list looks empty");
   }
 } catch (e) { console.error("reg.json skipped: " + e.message); }
