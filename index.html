@@ -375,6 +375,8 @@ a.plink:focus-visible{outline:2px solid var(--usa);outline-offset:2px;border-rad
 .hofmost ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .hofmost li{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px dotted var(--line);padding-bottom:4px}
 @media (prefers-reduced-motion:no-preference){.track .fill{transition:width .8s ease}}
+#main.veil>*:not(.veilnote){filter:blur(12px);pointer-events:none;user-select:none}
+.veilnote{position:sticky;top:70px;z-index:5;margin:0 auto 14px;max-width:560px;text-align:center;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:15px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
 </style>
 
 
