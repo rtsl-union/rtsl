@@ -1201,7 +1201,7 @@ const _render=render;render=function(){_render();renderResults()};
 // ---- Until the reveal (Fri 18 Dec 2026, 20:00 Warsaw) the Divisions and Levels tabs are blurred ----
 const REVEAL=Date.parse("2026-12-18T20:15:00+01:00");
 {const _r2=render;render=function(){_r2();const m=document.getElementById("main");
-  const veil=Date.now()<REVEAL&&(state.mode==="div"||state.mode==="level");
+  const veil=Date.now()<REVEAL&&(state.mode==="div"||state.mode==="level"||state.mode==="perf");
   m.classList.toggle("veil",veil);
   if(veil)m.insertAdjacentHTML("afterbegin",`<div class="veilnote">🔒 The 2027-A divisions are revealed on <b>Friday 18 December, 20:15 / 8:15 pm</b> (Warsaw time GMT+1).</div>`);};
  if(Date.now()<REVEAL)setTimeout(()=>render(),Math.min(REVEAL-Date.now()+500,2147483000));}
