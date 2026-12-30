@@ -273,6 +273,7 @@ a.plink:focus-visible{outline:2px solid var(--usa);outline-offset:2px;border-rad
 .gm .pn{opacity:1}
 .spoil .sp-h{display:contents}.spoil .sp-r{display:none}.spoil.shown .sp-r{display:contents}.spoil.shown .sp-h{display:none}
 .unhide{font:600 11px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:3px;padding:1px 7px;margin-left:4px;cursor:pointer;vertical-align:1px}.unhide:hover{border-color:var(--ink)}
+#rmore{font:600 12px var(--body);color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:3px;padding:4px 12px;cursor:pointer}#rmore:hover{border-color:var(--ink)}
 .gsum{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line);font-size:13px;color:var(--muted)}
 .gsum b{color:var(--ink)}
 .ct td{white-space:normal;vertical-align:middle}.ct td:first-child,.ct td:last-child{white-space:nowrap}
@@ -920,13 +921,19 @@ function statsSection(){
   const act=`<div class="card scard"><div class="card-head"><h3>Games reported per day</h3></div><div class="sbody"><div class="scroll"><table class="heat"><thead><tr><th class="l">Week of</th>${dn.map(d=>`<th>${d}</th>`).join("")}<th>Total</th></tr></thead><tbody>${hrows}</tbody><tfoot><tr><th class="l">All weeks</th>${wdTot.map(v=>`<td class="hsum mono">${v}</td>`).join("")}<td class="hsum mono">${dated.length}</td></tr></tfoot></table></div><p class="snote">By the date each result was entered. ${n-dated.length} results without a date (withdrawals, disqualifications) are not shown. Darker = more games.</p></div></div>`;
   // player progress: how many players had N games played by each deadline
   const players=DIVS.flatMap(d=>d.h);
-  const cps=[["Jan 31",Date.UTC(2027,0,31)],["Feb 28",Date.UTC(2027,1,28)],["Mar 31",Date.UTC(2027,2,31)],["Today",now]].filter(([,t])=>t<=now||t===now);
+  // milestones: the 15th and the last day of every month (first: Dec 31, 2026), shown once that day is over
+  const MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"],cps=[];
+  for(let y=2026,mo=11;Date.UTC(y,mo,1)<=s1;mo===11?(y++,mo=0):mo++){
+    const last=new Date(Date.UTC(y,mo+1,0)).getUTCDate();
+    [15,last].forEach(dd=>{const t=Date.UTC(y,mo,dd);if(t>=Date.UTC(2026,11,31)&&t<=s1&&t+864e5-1<=now)cps.push([MN[mo]+" "+dd,t]);});
+  }
+  cps.push(["Today",now]);
   const cnt=t=>{const m={};players.forEach(p=>m[p]=0);games.forEach(r=>{const d=day(r[0]);if(d&&d.getTime()<=t+864e5-1||(!d&&t===now)){if(r[2]in m)m[r[2]]++;if(r[3]in m)m[r[3]]++}});const out=Array(11).fill(0);Object.values(m).forEach(v=>out[Math.min(10,v)]++);return out};
   const dist=cps.map(([,t])=>cnt(t)), pmax=Math.max(...dist.flat(),1);
   const prow=[...Array(11).keys()].reverse().map(g=>`<tr><th class="l">${g} game${g===1?"":"s"}</th>${dist.map((d,i)=>`<td class="hc${d[g]/pmax>.55?" dk":""}" style="--a:${d[g]/pmax}" title="${d[g]} players had played ${g} game${g===1?"":"s"} by ${cps[i][0]}">${d[g]||""}</td>`).join("")}</tr>`).join("");
   const req={"Jan 31":3,"Feb 28":5,"Mar 31":7};
   const pfoot=`<tr><th class="l">On target</th>${cps.map(([k],i)=>req[k]?`<td class="hsum mono" title="Players with at least ${req[k]} games by ${k}">${dist[i].slice(req[k]).reduce((a,b)=>a+b,0)}/${players.length}</td>`:`<td class="hsum mono">–</td>`).join("")}</tr>`;
-  const prog=`<div class="card scard"><div class="card-head"><h3>Player progress</h3></div><div class="sbody"><div class="scroll"><table class="heat"><thead><tr><th class="l">Played</th>${cps.map(([k])=>`<th>${k}</th>`).join("")}</tr></thead><tbody>${prow}</tbody><tfoot>${pfoot}</tfoot></table></div><p class="snote">Number of players (of ${players.length}) by games played at each deadline. "On target" = at least 3, 5 or 7 games by that date.</p></div></div>`;
+  const prog=`<div class="card scard"><div class="card-head"><h3>Player progress</h3></div><div class="sbody"><div class="scroll"><table class="heat"><thead><tr><th class="l">Played</th>${cps.map(([k])=>`<th>${k}</th>`).join("")}</tr></thead><tbody>${prow}</tbody><tfoot>${pfoot}</tfoot></table></div><p class="snote">Number of players (of ${players.length}) by games played on the 15th and the last day of each month. "On target" = at least 3 games by Jan 31, 5 by Feb 28, 7 by Mar 31.</p></div></div>`;
   return `<section class="tier"><div class="tier-head"><h2>Statistics</h2><span class="label">calculated from ${n} results · updated ${fmtD(new Date(UPDATED))}</span><span class="rule"></span></div>${tiles}
     <div class="grid sgrid">${sides}${when}${ends}${prog}${act}</div></section>`;
 }
